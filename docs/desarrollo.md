@@ -52,8 +52,6 @@ Las pruebas contra motores reales están en [pruebas.md](pruebas.md).
 - `publicar.yml`: en cada subida a `main`. Si trae una versión nueva, publica macOS y Windows, en ARM64 y x64.
 - `reintentar.yml`: relanza la publicación cuando GitHub no tenía una máquina libre.
 
-Ninguno se ha ejecutado todavía.
-
 ## Publicar una versión
 
 El repositorio `sorodriguezz/DBFlow` debe seguir siendo **público**: la app busca ahí las versiones, sin cuenta. La clave de las actualizaciones ya está puesta como secreto ([firma](firma.md)).

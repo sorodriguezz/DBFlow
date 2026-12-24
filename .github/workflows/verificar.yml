@@ -76,7 +76,14 @@ jobs:
             src-tauri/target
           key: verificar-linux-x64-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('src-tauri/Cargo.lock') }}
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy --component rustfmt
-      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev patchelf
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev patchelf dbus gnome-keyring
+      # Las copias de seguridad usan el pg_dump del sistema, que no puede ser más antiguo que el servidor.
+      - name: Clientes de PostgreSQL y MySQL
+        run: |
+          sudo apt-get install -y postgresql-common mysql-client
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
       - run: pnpm jdbc:bridge && pnpm exec vite build
       - name: Formato
@@ -85,14 +92,15 @@ jobs:
       - name: Clippy
         working-directory: src-tauri
         run: cargo clippy --locked --all-targets -- -D warnings
+      # Guardan claves en el llavero de verdad, y la máquina de GitHub no trae ninguno: se abre uno vacío.
       - name: Pruebas
         working-directory: src-tauri
-        run: cargo test --locked --lib
+        run: ../scripts/with-keyring.sh cargo test --locked --lib
       - name: Contra motores reales y desechables
         working-directory: src-tauri
         run: |
           export DBFLOW_HOME="$RUNNER_TEMP/perfil"
           for engine in sqlite postgres mysql mongodb redis; do
-            cargo test --locked --lib "live_tests::$engine" -- --ignored --test-threads=1
+            ../scripts/with-keyring.sh cargo test --locked --lib "live_tests::$engine" -- --ignored --test-threads=1
           done
-          cargo test --locked --lib live_tests::jdbc_h2 -- --ignored
+          ../scripts/with-keyring.sh cargo test --locked --lib live_tests::jdbc_h2 -- --ignored
