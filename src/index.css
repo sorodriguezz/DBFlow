@@ -1,0 +1,664 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* The breakpoints of the panel a thing is in, not of the window: `FitArea` writes the ones reached. */
+@custom-variant fit-sm (&:where([data-fit~="sm"] *));
+@custom-variant fit-md (&:where([data-fit~="md"] *));
+@custom-variant fit-lg (&:where([data-fit~="lg"] *));
+@custom-variant fit-xl (&:where([data-fit~="xl"] *));
+@custom-variant fit-2xl (&:where([data-fit~="2xl"] *));
+
+@theme {
+  --font-sans: "Onest Variable", Onest, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* The app's only text sizes. `text-meta`: counts, badges, types, column heads. `text-note`: hints,
+     field labels, data and code that is read. `text-body`: everything else — rows, tabs, fields,
+     buttons, code that is written. `text-title`: the name of a dialog, a page or a block that stands
+     alone. `text-hero`: the start screen. */
+  --text-*: initial;
+  --text-meta: 11px;
+  --text-note: 12px;
+  --text-body: 13px;
+  --text-title: 15px;
+  --text-hero: 34px;
+}
+
+/* White or black, and one colour the user picks: the accent (`lib/accent.ts`, which also
+   sets `--cf-accent-soft` and `--cf-tab`), neutral until they do.
+   Panels are told apart by hairlines. The accent is rewritten at run time and everything under
+   "derived" is mixed out of the base colours, so none of those may be a literal. */
+:root {
+  --cf-color-scheme: light;
+  --cf-frame: var(--cf-surface);
+  --cf-bg: var(--cf-surface);
+  --cf-surface: #ffffff;
+  --cf-surface-raised: #ffffff;
+  --cf-border: #e4e4e4;
+  --cf-text: #0a0a0a;
+  --cf-text-muted: #5c5c5c;
+  --cf-accent: #0a0a0a;
+  --cf-accent-fill: #0a0a0a;
+  --cf-on-accent: #ffffff;
+  --cf-success: #16794a;
+  --cf-danger: #c2330a;
+  --cf-warning: #8f6400;
+  --cf-blue: #0b4fd0;
+  --cf-prod: #c2330a;
+  --cf-bson-string: #2f7a12;
+  --cf-bson-number: #8f5a00;
+  --cf-bson-id: #0a7079;
+  --cf-bson-date: #b0431c;
+  --cf-bson-literal: #0b4fd0;
+  --cf-shadow: 0 1px 2px rgba(0, 0, 0, 0.07), 0 12px 30px -10px rgba(0, 0, 0, 0.24);
+  --cf-shadow-modal: 0 28px 70px -16px rgba(0, 0, 0, 0.42);
+  --cf-shadow-lift: 0 1px 2px rgba(0, 0, 0, 0.08);
+
+  /* Derived */
+  --cf-frame-text: var(--cf-text);
+  --cf-frame-muted: var(--cf-text-muted);
+  --cf-tab-text: var(--cf-text);
+  --cf-accent-line: color-mix(in oklab, var(--cf-accent) 40%, var(--cf-surface));
+  --cf-sunken: color-mix(in oklab, var(--cf-text) 4%, var(--cf-surface));
+  --cf-field: var(--cf-surface);
+  --cf-field-border: color-mix(in oklab, var(--cf-border) 84%, var(--cf-text));
+  --cf-border-strong: color-mix(in oklab, var(--cf-border) 72%, var(--cf-text));
+  --cf-text-faint: color-mix(in oklab, var(--cf-text-muted) 84%, var(--cf-surface));
+  --cf-hover: color-mix(in oklab, var(--cf-text) 5%, transparent);
+  --cf-press: color-mix(in oklab, var(--cf-text) 9%, transparent);
+  --cf-frame-hover: color-mix(in oklab, var(--cf-frame-text) 11%, transparent);
+  --cf-frame-line: color-mix(in oklab, var(--cf-frame-text) 18%, transparent);
+  --cf-control: var(--cf-surface);
+  --cf-danger-fill: var(--cf-danger);
+}
+
+:root[data-theme="dark"] {
+  --cf-color-scheme: dark;
+  --cf-frame: var(--cf-surface);
+  --cf-bg: var(--cf-surface);
+  --cf-surface: #000000;
+  --cf-surface-raised: #0a0a0a;
+  --cf-border: #303030;
+  --cf-text: #f5f5f5;
+  --cf-text-muted: #a3a3a3;
+  --cf-accent: #f5f5f5;
+  --cf-accent-fill: #f5f5f5;
+  --cf-on-accent: #000000;
+  --cf-success: #4cd79a;
+  --cf-danger: #ff8259;
+  --cf-warning: #f5c542;
+  --cf-blue: #82b1ff;
+  /* On black, what lightens a white ground's worth is not seen. */
+  --cf-hover: color-mix(in oklab, var(--cf-text) 11%, transparent);
+  --cf-press: color-mix(in oklab, var(--cf-text) 16%, transparent);
+  --cf-sunken: color-mix(in oklab, var(--cf-text) 17%, var(--cf-surface));
+  --cf-prod: #d43d0e;
+  --cf-bson-string: #a6dd74;
+  --cf-bson-number: #f5c542;
+  --cf-bson-id: #5fd6d0;
+  --cf-bson-date: #ffa98a;
+  --cf-bson-literal: #82b1ff;
+  --cf-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 32px -10px rgba(0, 0, 0, 0.6);
+  --cf-shadow-modal: 0 30px 80px -16px rgba(0, 0, 0, 0.75);
+  --cf-shadow-lift: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* First paint only, before `themeStore` stamps `data-theme`. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --cf-color-scheme: dark;
+    --cf-frame: var(--cf-surface);
+    --cf-bg: var(--cf-surface);
+    --cf-surface: #000000;
+    --cf-surface-raised: #0a0a0a;
+    --cf-border: #303030;
+    --cf-text: #f5f5f5;
+    --cf-text-muted: #a3a3a3;
+    --cf-accent: #f5f5f5;
+    --cf-accent-fill: #f5f5f5;
+    --cf-on-accent: #000000;
+    --cf-success: #4cd79a;
+    --cf-danger: #ff8259;
+    --cf-warning: #f5c542;
+    --cf-blue: #82b1ff;
+    --cf-prod: #d43d0e;
+    --cf-bson-string: #a6dd74;
+    --cf-bson-number: #f5c542;
+    --cf-bson-id: #5fd6d0;
+    --cf-bson-date: #ffa98a;
+    --cf-bson-literal: #82b1ff;
+    --cf-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 32px -10px rgba(0, 0, 0, 0.6);
+    --cf-shadow-modal: 0 30px 80px -16px rgba(0, 0, 0, 0.75);
+    --cf-shadow-lift: 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--cf-bg);
+  color: var(--cf-text);
+  color-scheme: var(--cf-color-scheme);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+:where(select option, select optgroup) {
+  background-color: var(--cf-surface-raised-solid, var(--cf-surface-raised));
+  color: var(--cf-text);
+}
+
+/* The body's `none` keeps labels out of a drag or ⌘A; what is typed or preformatted stays selectable. */
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+pre {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* The gutter never moves: the transparent border is what thins the thumb at rest. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--cf-border-strong);
+  background-clip: content-box;
+  border: 4px solid transparent;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@keyframes cf-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.cf-bounce-dot {
+  animation: cf-bounce 1s ease-in-out infinite;
+}
+
+@keyframes cf-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cf-fade-in {
+  animation: cf-fade-in 0.15s ease-out;
+}
+@keyframes cf-tip-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--cf-tip-x, 0), var(--cf-tip-y, 0)) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+.cf-tip {
+  animation: cf-tip-in 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center;
+  box-shadow:
+    var(--cf-shadow),
+    0 0 0 1px color-mix(in oklab, var(--cf-text) 9%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-tip {
+    animation: none;
+  }
+}
+
+@keyframes cf-fold-pulse {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes cf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cf-rise {
+  animation: cf-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--cf-rise-delay, 0s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-rise {
+    animation: none;
+  }
+}
+
+@keyframes cf-flow-beam {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes cf-run-beam {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+body.cf-dragging,
+body.cf-dragging * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  cursor: grabbing !important;
+}
+.cf-row-hover {
+  background-color: var(--cf-hover);
+}
+.cf-markdown-preview {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.cf-markdown-preview {
+  color: var(--cf-text);
+  font-size: var(--text-body);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.cf-markdown-preview h1,
+.cf-markdown-preview h2,
+.cf-markdown-preview h3,
+.cf-markdown-preview h4 {
+  font-weight: 600;
+  margin: 1.4em 0 0.6em;
+  line-height: 1.3;
+}
+.cf-markdown-preview h1 {
+  font-size: 1.6em;
+  border-bottom: 1px solid var(--cf-border);
+  padding-bottom: 0.3em;
+}
+.cf-markdown-preview h2 {
+  font-size: 1.3em;
+  border-bottom: 1px solid var(--cf-border);
+  padding-bottom: 0.25em;
+}
+.cf-markdown-preview h3 {
+  font-size: 1.1em;
+}
+.cf-markdown-preview p,
+.cf-markdown-preview ul,
+.cf-markdown-preview ol,
+.cf-markdown-preview blockquote,
+.cf-markdown-preview table,
+.cf-markdown-preview pre {
+  margin: 0.7em 0;
+}
+.cf-markdown-preview ul,
+.cf-markdown-preview ol {
+  padding-left: 1.5em;
+}
+.cf-markdown-preview li {
+  margin: 0.2em 0;
+}
+.cf-markdown-preview ul {
+  list-style: disc;
+}
+.cf-markdown-preview ol {
+  list-style: decimal;
+}
+.cf-markdown-preview ul ul,
+.cf-markdown-preview ol ul {
+  list-style: circle;
+}
+.cf-markdown-preview li::marker {
+  color: var(--cf-text-muted);
+}
+.cf-markdown-preview li:has(> input[type="checkbox"]) {
+  list-style: none;
+}
+.cf-markdown-preview a {
+  color: var(--cf-accent);
+  text-decoration: underline;
+}
+.cf-markdown-preview code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: color-mix(in oklab, var(--cf-text) 8%, transparent);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+}
+.cf-markdown-preview pre {
+  background: color-mix(in oklab, var(--cf-text) 6%, transparent);
+  border-radius: 8px;
+  padding: 0.8em 1em;
+  overflow-x: auto;
+}
+.cf-markdown-preview pre code {
+  background: none;
+  padding: 0;
+}
+.cf-markdown-preview blockquote {
+  border-left: 3px solid var(--cf-border);
+  padding-left: 1em;
+  color: var(--cf-text-muted);
+}
+.cf-markdown-preview img {
+  max-width: 100%;
+  border-radius: 6px;
+}
+.cf-markdown-preview table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.92em;
+}
+.cf-markdown-preview th,
+.cf-markdown-preview td {
+  border: 1px solid var(--cf-border);
+  padding: 0.4em 0.7em;
+  text-align: left;
+}
+.cf-markdown-preview th {
+  background: color-mix(in oklab, var(--cf-text) 5%, transparent);
+  font-weight: 600;
+}
+.cf-markdown-preview hr {
+  border: none;
+  border-top: 1px solid var(--cf-border);
+  margin: 1.5em 0;
+}
+::highlight(cf-chat-find) {
+  background-color: color-mix(in oklab, var(--cf-warning) 32%, transparent);
+}
+::highlight(cf-chat-find-current) {
+  background-color: color-mix(in oklab, var(--cf-accent) 50%, transparent);
+  color: var(--cf-text);
+}
+/* The focus is never drawn, by decision. In `base` so a cell's own selection outline still wins. */
+@layer base {
+  :focus,
+  :focus-visible {
+    outline: none;
+  }
+}
+@keyframes cf-panel-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.cf-panel-in {
+  animation: cf-panel-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes cf-modal-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+@keyframes cf-scrim-in {
+  from {
+    background-color: transparent;
+  }
+}
+@layer components {
+  :where([class~="shadow-[var(--cf-shadow-modal)]"]) {
+    animation: cf-modal-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@layer components {
+  :where(.fixed.inset-0[class*="bg-black/"]) {
+    animation: cf-scrim-in 0.18s ease-out;
+  }
+}
+@keyframes cf-modal-settle {
+  from {
+    scale: 0.98;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-panel-in,
+  .cf-fade-in,
+  .cf-bounce-dot,
+  :where([class~="shadow-[var(--cf-shadow-modal)]"]),
+  :where(.fixed.inset-0[class*="bg-black/"]) {
+    animation: none;
+  }
+}
+@keyframes cf-modal-in-full {
+  from {
+    opacity: 0;
+    scale: 0.92;
+    translate: 0 14px;
+  }
+  55% {
+    opacity: 1;
+  }
+}
+@property --cf-roll-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --cf-roll-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes cf-roll-top {
+  from {
+    --cf-roll-top: 0px;
+  }
+  to {
+    --cf-roll-top: 5px;
+  }
+}
+@keyframes cf-roll-bottom {
+  from {
+    --cf-roll-bottom: 5px;
+  }
+  to {
+    --cf-roll-bottom: 0px;
+  }
+}
+.cf-kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font: 500 var(--text-meta)/1 var(--font-sans);
+  color: var(--cf-text-muted);
+  background: var(--cf-surface);
+  box-shadow: inset 0 0 0 1px var(--cf-border-strong);
+  white-space: nowrap;
+}
+svg.rotate-90 {
+  rotate: none !important;
+  transform: rotate(90deg);
+}
+svg.\-rotate-90 {
+  rotate: none !important;
+  transform: rotate(-90deg);
+}
+svg.rotate-180 {
+  rotate: none !important;
+  transform: rotate(180deg);
+}
+svg.\-rotate-180 {
+  rotate: none !important;
+  transform: rotate(-180deg);
+}
+.cf-db-run-flash {
+  background: color-mix(in oklab, var(--cf-accent) 22%, transparent);
+  border-radius: 2px;
+}
+@property --cf-crew-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.cf-seam-fx { position: absolute; inset: 0; pointer-events: none; }
+.cf-seam-fx[data-axis="x"] { clip-path: inset(0 -8px); }
+.cf-seam-fx[data-axis="y"] { clip-path: inset(-8px 0); }
+.cf-seam-core, .cf-seam-halo { position: absolute; animation: 900ms cubic-bezier(.22, 1, .36, 1) both; }
+.cf-seam-core { inset: 0; }
+.cf-seam-fx[data-axis="x"] :is(.cf-seam-core, .cf-seam-halo) { transform-origin: 50% var(--cf-seam-at); animation-name: cf-seam-ignite-v; }
+.cf-seam-fx[data-axis="y"] :is(.cf-seam-core, .cf-seam-halo) { transform-origin: var(--cf-seam-at) 50%; animation-name: cf-seam-ignite-h; }
+.cf-seam-fx[data-axis="x"] .cf-seam-core {
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--cf-accent) 22%, transparent), var(--cf-accent) var(--cf-seam-at), color-mix(in oklab, var(--cf-accent) 22%, transparent));
+}
+.cf-seam-fx[data-axis="y"] .cf-seam-core {
+  background: linear-gradient(to right, color-mix(in oklab, var(--cf-accent) 22%, transparent), var(--cf-accent) var(--cf-seam-at), color-mix(in oklab, var(--cf-accent) 22%, transparent));
+}
+.cf-seam-fx[data-axis="x"] .cf-seam-halo {
+  inset: 0 -4px;
+  background: linear-gradient(to right, transparent, color-mix(in oklab, var(--cf-accent) 30%, transparent), transparent);
+}
+.cf-seam-fx[data-axis="y"] .cf-seam-halo {
+  inset: -4px 0;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--cf-accent) 30%, transparent), transparent);
+}
+.cf-seam-pulse { position: absolute; animation: 1500ms cubic-bezier(.2, .7, .3, 1) both; }
+.cf-seam-fx[data-axis="x"] .cf-seam-pulse {
+  left: -0.5px; width: 2px; height: 36px; top: calc(var(--cf-seam-at) - 18px);
+  background: linear-gradient(to bottom, transparent, var(--cf-accent), transparent);
+}
+.cf-seam-fx[data-axis="y"] .cf-seam-pulse {
+  top: -0.5px; height: 2px; width: 36px; left: calc(var(--cf-seam-at) - 18px);
+  background: linear-gradient(to right, transparent, var(--cf-accent), transparent);
+}
+.cf-seam-fx[data-axis="x"] .cf-seam-pulse-a { animation-name: cf-seam-pulse-up; }
+.cf-seam-fx[data-axis="x"] .cf-seam-pulse-b { animation-name: cf-seam-pulse-down; }
+.cf-seam-fx[data-axis="y"] .cf-seam-pulse-a { animation-name: cf-seam-pulse-left; }
+.cf-seam-fx[data-axis="y"] .cf-seam-pulse-b { animation-name: cf-seam-pulse-right; }
+.cf-seam-fx-out { animation: cf-seam-out 470ms ease-out both; }
+.cf-seam-fx.cf-seam-fx-out[data-axis] :is(.cf-seam-core, .cf-seam-halo) { animation: none; }
+.cf-seam-grip-stretch { background: var(--cf-accent-fill); animation: 630ms cubic-bezier(.3, 1.6, .4, 1) both; }
+.cf-seam-grip-settle { animation: 540ms cubic-bezier(.3, 1.5, .4, 1) both; }
+.cf-seam-grip-stretch[data-axis="x"] { animation-name: cf-seam-grip-v; }
+.cf-seam-grip-stretch[data-axis="y"] { animation-name: cf-seam-grip-h; }
+.cf-seam-grip-settle[data-axis="x"] { animation-name: cf-seam-grip-v-back; }
+.cf-seam-grip-settle[data-axis="y"] { animation-name: cf-seam-grip-h-back; }
+.cf-seam-tips { position: fixed; z-index: 45; width: 0; height: 0; pointer-events: none; color: var(--cf-accent); }
+.cf-seam-tips > svg {
+  position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px;
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--cf-accent) 70%, transparent));
+}
+.cf-seam-tip-pre { opacity: .45; transition: opacity .2s, translate .3s cubic-bezier(.3, 1.5, .4, 1); animation: cf-seam-tip-in .4s cubic-bezier(.3, 1.5, .4, 1) backwards; }
+.cf-seam-tip-pre-a { translate: -11px 0; }
+.cf-seam-tip-pre-b { translate: 11px 0; }
+.cf-seam-tips[data-axis="y"] .cf-seam-tip-pre { rotate: 90deg; }
+.cf-seam-tips[data-axis="y"] .cf-seam-tip-pre-a { translate: 0 -11px; }
+.cf-seam-tips[data-axis="y"] .cf-seam-tip-pre-b { translate: 0 11px; }
+.cf-seam-tips:not([data-dir="0"]) .cf-seam-tip-pre { opacity: 0; translate: 0 0; }
+.cf-seam-tip {
+  opacity: 0; scale: .4;
+  transition: translate .45s cubic-bezier(.3, 1.5, .4, 1), rotate .45s cubic-bezier(.3, 1.5, .4, 1), opacity .2s, scale .35s cubic-bezier(.3, 1.5, .4, 1);
+}
+.cf-seam-tips:not([data-dir="0"]) .cf-seam-tip { opacity: 1; scale: 1.25; }
+.cf-seam-tips[data-axis="x"][data-dir="1"] .cf-seam-tip { translate: 14px 0; }
+.cf-seam-tips[data-axis="x"][data-dir="-1"] .cf-seam-tip { translate: -14px 0; rotate: 180deg; }
+.cf-seam-tips[data-axis="y"][data-dir="1"] .cf-seam-tip { translate: 0 14px; rotate: 90deg; }
+.cf-seam-tips[data-axis="y"][data-dir="-1"] .cf-seam-tip { translate: 0 -14px; rotate: -90deg; }
+@keyframes cf-seam-ignite-v { from { scale: 1 0; } to { scale: 1 1; } }
+@keyframes cf-seam-ignite-h { from { scale: 0 1; } to { scale: 1 1; } }
+@keyframes cf-seam-pulse-up { from { translate: 0 0; opacity: 1; } to { translate: 0 -220px; opacity: 0; } }
+@keyframes cf-seam-pulse-down { from { translate: 0 0; opacity: 1; } to { translate: 0 220px; opacity: 0; } }
+@keyframes cf-seam-pulse-left { from { translate: 0 0; opacity: 1; } to { translate: -220px 0; opacity: 0; } }
+@keyframes cf-seam-pulse-right { from { translate: 0 0; opacity: 1; } to { translate: 220px 0; opacity: 0; } }
+@keyframes cf-seam-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cf-seam-grip-v { from { scale: 1 1; } to { scale: 1.6 2; } }
+@keyframes cf-seam-grip-h { from { scale: 1 1; } to { scale: 2 1.6; } }
+@keyframes cf-seam-grip-v-back { from { scale: 1.6 2; } to { scale: 1 1; } }
+@keyframes cf-seam-grip-h-back { from { scale: 2 1.6; } to { scale: 1 1; } }
+@keyframes cf-seam-tip-in { from { scale: .3; opacity: 0; } }
+
+/* Onest's tabular "1" stands in a gap as wide as a "0"; numbers that must line up are set in mono. */
+.tabular-nums:not(.font-mono) { font-variant-numeric: normal; }
+
+/* No room for three columns: the tools take the side panel's (`uncoverSidebar` gives it back). */
+@media (max-width: 1100px) {
+  /* What is left is then the first thing in the frame, whose line is enough. */
+  [data-tool] .cf-explorer ~ .cf-work {
+    border-left: 0;
+  }
+
+  [data-tool] .cf-explorer,
+  [data-tool] .cf-explorer + * {
+    display: none;
+  }
+}
+
+/* The console's suggestions: what tells two names apart — a table's schema — in a column of its own.
+   The editor calls a row's box `contents`, which is also Tailwind's `display: contents`: with it the row
+   lost its box, and the column with it. */
+.monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents {
+  display: block;
+}
+.monaco-editor .suggest-widget.suggest-widget .monaco-list .monaco-list-row > .contents > .main > .right > .details-label {
+  margin-right: 10px;
+  color: var(--cf-text-muted);
+}

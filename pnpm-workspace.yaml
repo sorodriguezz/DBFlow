@@ -1,0 +1,7 @@
+allowBuilds:
+  esbuild: true
+
+# monaco-editor pins an older dompurify.
+overrides:
+  dompurify@<3.5.0: ^3.5.1
+  postcss@<8.5.23: ^8.5.23

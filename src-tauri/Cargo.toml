@@ -1,0 +1,121 @@
+[package]
+name = "dbflow"
+version = "0.1.0"
+description = "DBFlow — a desktop client for databases, data files and message brokers"
+authors = ["Sebastián Rodríguez Zapata"]
+edition = "2021"
+publish = false
+
+[lib]
+name = "dbflow_lib"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "dbflow"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[profile.release]
+# `panic = "abort"` stays off: the secrets store and the clipboard recover from a poisoned lock,
+# which needs unwinding.
+lto = false
+strip = "symbols"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-updater = "2.14"
+tauri-plugin-single-instance = "2.4.3"
+tauri-plugin-deep-link = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.43", features = ["bundled", "limits", "hooks", "column_decltype", "backup"] }
+tokio = { version = "1", features = ["full"] }
+tokio-stream = "0.1"
+tokio-util = { version = "0.7", features = ["compat", "io"] }
+futures-util = "0.3.33"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+dirs = "7"
+# Undoes Windows' verbatim `\\?\` prefix, which the JVM reads as a server name — see `paths.rs`.
+dunce = "1"
+open = "5"
+base64 = "0.23"
+regex = "1"
+url = "2"
+bytes = "1"
+percent-encoding = "2"
+encoding_rs = "0.8"
+hmac = "0.12"
+sha2 = "0.10"
+sha1 = "0.10"
+md-5 = "0.10"
+hex = "0.4"
+rand = "0.10"
+flate2 = "1"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+tar = "0.4"
+calamine = { version = "0.39", features = ["dates"] }
+rust_xlsxwriter = "0.104"
+reqwest = { version = "0.13", default-features = false, features = ["json", "query", "form", "rustls", "stream", "gzip"] }
+
+# TLS. *ring* is the process default provider — `lib.rs` installs it before anything connects.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls-pemfile = "2"
+# Already rustls' own; named here for the signature a NATS nkey answers the server with.
+ring = "0.17"
+rustls-native-certs = "0.8"
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+
+# The official SDK, for the assistant's Anthropic provider.
+anthropic = "0.5.0"
+
+# Engines. IRIS, Oracle and the JDBC catalogue cost no crate: they run in the Java bridge.
+tokio-postgres = "0.7"
+tokio-postgres-rustls = { version = "0.14", default-features = false, features = ["ring", "native-certs", "webpki-roots"] }
+tiberius = { version = "0.13", default-features = false, features = ["tds73", "rustls", "chrono", "sql-browser-tokio"] }
+mongodb = { version = "3", default-features = false, features = ["bson-2", "compat-3-3-0", "dns-resolver", "rustls-tls"] }
+hickory-resolver = "0.26"
+# `connection-manager` is load-bearing: its multiplexed handle is what makes a dropped request safe.
+redis = { version = "1.6", default-features = false, features = [
+    "tokio-comp", "connection-manager", "tokio-rustls-comp", "tls-rustls-insecure", "acl", "script", "streams",
+    "token-based-authentication",
+] }
+mysql_async = { version = "0.37", default-features = false, features = ["default-rustls-ring", "client_ed25519"] }
+
+# Brokers. `unstable-fuzzing` only makes the crate's `messenger` and `protocol` modules public,
+# which `messaging/kafka_wire.rs` needs; the version stays on 0.6 for that reason.
+rskafka = { version = "0.6", default-features = false, features = ["transport-tls", "unstable-fuzzing"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# `keyring` ships with no credential-store backend enabled: without one of these every write
+# "succeeds" and reads come back empty in the next process.
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSObject", "NSString"] }
+
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_Storage_FileSystem",
+] }
+
+# Secret Service (GNOME Keyring, KWallet): persistent across restarts. `linux-native` would be the
+# kernel keyutils store, which a reboot empties. `vendored` builds libdbus into the binary.
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust", "vendored"] }
+
+[dev-dependencies]
+tauri = { version = "2", features = ["test"] }
+
+# A command's arguments are the call's own fields, one by one.
+[lints.clippy]
+too_many_arguments = "allow"
+type_complexity = "allow"
+large_enum_variant = "allow"

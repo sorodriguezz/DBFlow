@@ -1,0 +1,94 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DBFlow",
+  "version": "../package.json",
+  "identifier": "dev.sorodriguezz.dbflow",
+  "build": {
+    "beforeDevCommand": "pnpm jdbc:bridge --optional && pnpm dev",
+    "devUrl": "http://localhost:1430",
+    "beforeBuildCommand": "pnpm jdbc:bridge && pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "DBFlow",
+        "width": 1360,
+        "height": 860,
+        "minWidth": 860,
+        "minHeight": 560,
+        "visible": false,
+        "devtools": false,
+        "browserAcceleratorKeys": false,
+        "generalAutofillEnabled": false,
+        "allowLinkPreview": false,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": {
+          "x": 8,
+          "y": 24
+        }
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "dbflow"
+        ]
+      }
+    },
+    "updater": {
+      "endpoints": [
+        "https://github.com/sorodriguezz/DBFlow/releases/latest/download/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVBQjc2MjQ0NjlBMTYwNUUKUldSZVlLRnBSR0szNnVxNGhveG1UZTdUcGM4dUJlaUFQU3BnNVFmWXM1UnRKNFEzYVQ3YVpEQkgK",
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": false,
+    "targets": [
+      "app",
+      "dmg",
+      "deb",
+      "appimage",
+      "nsis"
+    ],
+    "category": "DeveloperTool",
+    "shortDescription": "Desktop client for databases, data files and message brokers",
+    "copyright": "© 2026 Sebastián Rodríguez Zapata",
+    "resources": {
+      "resources/jdbc/": "jdbc/"
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "Spanish"
+        ],
+        "displayLanguageSelector": false
+      }
+    },
+    "macOS": {
+      "signingIdentity": "-"
+    }
+  }
+}

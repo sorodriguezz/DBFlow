@@ -1,0 +1,13 @@
+{
+  "$comment": "La prueba real más reciente de cada identificador. `pnpm docs:drivers` la cruza con el catálogo. Una entrada sin prueba aparece como pendiente.",
+  "postgresql": { "fecha": "2026-12-23", "contra": "PostgreSQL 19.0, nativo macOS ARM64", "pruebas": "postgres_* (consolas, cancelación, valores, corte, recorrido, respaldo y restauración)" },
+  "mysql": { "fecha": "2026-12-23", "contra": "MySQL 8.4.3, nativo macOS ARM64", "pruebas": "mysql_* (consolas, cancelación, valores, corte, recorrido, respaldo y restauración)" },
+  "mariadb": { "fecha": "2026-12-23", "contra": "MariaDB 11.4, contenedor Linux ARM64", "pruebas": "mariadb_* (consolas, cancelación, valores, recorrido)" },
+  "sqlserver": { "fecha": "2026-12-23", "contra": "SQL Server 2022 Developer, contenedor x64 bajo Rosetta (emulado)", "pruebas": "mssql_* (consolas, cancelación, valores, corte, recorrido)" },
+  "mongodb": { "fecha": "2026-12-23", "contra": "MongoDB 8.0.4, nativo macOS ARM64", "pruebas": "mongodb_journey" },
+  "redis": { "fecha": "2026-12-23", "contra": "Redis 7.4.2, nativo macOS ARM64", "pruebas": "redis_journey" },
+  "sqlite": { "fecha": "2026-12-23", "contra": "SQLite incluido en la app", "pruebas": "sqlite_* y la app en uso" },
+  "oracle": { "fecha": "2026-12-23", "contra": "Oracle Free (imagen latest-lite), contenedor Linux ARM64", "pruebas": "oracle_journey y oracle::against_a_live_server" },
+  "iris": { "fecha": "2026-12-23", "contra": "InterSystems IRIS Community 2026.1, contenedor Linux ARM64", "pruebas": "iris_journey, iris_consoles_and_grid" },
+  "h2": { "fecha": "2026-12-23", "contra": "H2 2.5.252 en memoria, por el puente JDBC", "pruebas": "jdbc_h2_through_the_bridge" }
+}

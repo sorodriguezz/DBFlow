@@ -1,0 +1,98 @@
+name: Verificar
+
+# En main lo lanza «Publicar», que no publica nada si esto falla.
+on:
+  workflow_call:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verificar-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUSTUP_TOOLCHAIN: "1.99.1"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  interfaz:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm release --check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm exec vite build
+      - name: La documentación de drivers sale del catálogo
+        run: pnpm docs:drivers --check
+
+  nucleo:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17.6
+        env: { POSTGRES_PASSWORD: prueba, POSTGRES_DB: aidb }
+        ports: ["55432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+      mysql:
+        image: mysql:8.4.6
+        env: { MYSQL_ROOT_PASSWORD: prueba, MYSQL_DATABASE: aidb }
+        ports: ["53306:3306"]
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pprueba" --health-interval 5s --health-retries 30
+      mongo:
+        image: mongo:8.0.13
+        ports: ["57017:27017"]
+      redis:
+        image: redis:7.4.5
+        ports: ["56379:6379"]
+    env:
+      DBFLOW_TEST_POSTGRES: '{"kind":"postgres","host":"127.0.0.1","port":55432,"user":"postgres","password":"prueba","database":"aidb"}'
+      DBFLOW_TEST_MYSQL_JSON: '{"kind":"mysql","host":"127.0.0.1","port":53306,"user":"root","password":"prueba","database":"aidb"}'
+      DBFLOW_TEST_MONGODB: '{"kind":"mongodb","host":"127.0.0.1","port":57017,"database":"aidb"}'
+      DBFLOW_TEST_REDIS: '{"kind":"redis","host":"127.0.0.1","port":56379,"database":"0"}'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git/db
+            src-tauri/target
+          key: verificar-linux-x64-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy --component rustfmt
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev patchelf
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm jdbc:bridge && pnpm exec vite build
+      - name: Formato
+        working-directory: src-tauri
+        run: cargo fmt --check
+      - name: Clippy
+        working-directory: src-tauri
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Pruebas
+        working-directory: src-tauri
+        run: cargo test --locked --lib
+      - name: Contra motores reales y desechables
+        working-directory: src-tauri
+        run: |
+          export DBFLOW_HOME="$RUNNER_TEMP/perfil"
+          for engine in sqlite postgres mysql mongodb redis; do
+            cargo test --locked --lib "live_tests::$engine" -- --ignored --test-threads=1
+          done
+          cargo test --locked --lib live_tests::jdbc_h2 -- --ignored
