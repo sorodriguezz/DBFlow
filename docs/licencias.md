@@ -13,7 +13,7 @@ DBFlow parte del cliente de bases de datos de CodeFlow (© 2026 Sebastián Rodr�
 
 | Componente | Licencia |
 | --- | --- |
-| Entorno Java 21 (Eclipse Temurin) | GPL-2.0 con Classpath Exception |
+| Entorno Java 21 (Azul Zulu) | GPL-2.0 con Classpath Exception |
 | DuckDB CLI 2.0.1 | MIT |
 | llama.cpp | MIT |
 | Modelos Qwen3.5 4B y 2B, Qwen2.5 Coder 1.5B y Gemma 4 E2B | Apache-2.0 |

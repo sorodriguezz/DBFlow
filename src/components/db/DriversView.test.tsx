@@ -33,7 +33,7 @@ import type { DbDriverSettings, DbDriversOverview } from "../../types/database";
  */
 
 const overview = (ready: boolean, runtime: boolean): DbDriversOverview => ({
-  runtime: { ready: runtime, release: runtime ? "jdk-21.0.8+9" : null, java: 21, path: null },
+  runtime: { ready: runtime, release: runtime ? "zulu-21.0.13.1" : null, java: 21, path: null },
   drivers: [
     {
       id: "db2",

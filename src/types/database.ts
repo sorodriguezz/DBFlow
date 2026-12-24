@@ -1047,7 +1047,7 @@ export interface DbDriverStatus {
 /** The Java runtime every JDBC driver runs on, downloaded once for all of them. */
 export interface DbRuntimeStatus {
   ready: boolean;
-  /** Adoptium's release name (`jdk-21.0.12.1+1`), when downloaded. */
+  /** The build in use (`zulu-21.0.13.1`), when downloaded. */
   release: string | null;
   /** The Java feature release the catalogue asks for. */
   java: number;

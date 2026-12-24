@@ -9,8 +9,8 @@
 //! and fetches the rest the first time a connection needs it, the way DataGrip asks to download a
 //! driver on Test Connection:
 //!
-//! - **The runtime** — Eclipse Temurin, the JRE the catalogue names (`runtime.java`), from Adoptium's
-//!   own API, checked against the SHA-256 that API publishes. One for every driver.
+//! - **The runtime** — Azul Zulu, the JRE the catalogue names (`runtime.java`), from Azul's own
+//!   API, checked against the SHA-256 that API publishes. One for every driver.
 //! - **The driver's files** — the jars its catalogue entry lists, from Maven Central (or the
 //!   vendor's own download), each checked against the hash the catalogue pins.
 //!
@@ -369,7 +369,7 @@ pub struct DriverStatus {
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeStatus {
     pub ready: bool,
-    /// Adoptium's release name (`jdk-21.0.12.1+1`), when downloaded.
+    /// The build in use (`zulu-21.0.13.1`), when downloaded.
     pub release: Option<String>,
     /// The Java feature release the catalogue asks for.
     pub java: u32,
@@ -670,21 +670,21 @@ async fn fetch(
     Ok(())
 }
 
-/// Adoptium's names for this machine, and the archive its JRE comes in.
+/// Azul's names for this machine, and the archive its JRE comes in.
 pub(crate) fn platform() -> Result<(&'static str, &'static str, &'static str), String> {
     let os = if cfg!(target_os = "windows") {
         "windows"
     } else if cfg!(target_os = "macos") {
-        "mac"
+        "macos"
     } else if cfg!(target_os = "linux") {
-        "linux"
+        "linux-glibc"
     } else {
         return Err("There is no Java runtime DBFlow can download for this operating system.".to_string());
     };
     let arch = if cfg!(target_arch = "aarch64") {
-        "aarch64"
+        "arm"
     } else if cfg!(target_arch = "x86_64") {
-        "x64"
+        "x86"
     } else {
         return Err("There is no Java runtime DBFlow can download for this processor.".to_string());
     };
@@ -692,41 +692,56 @@ pub(crate) fn platform() -> Result<(&'static str, &'static str, &'static str), S
     Ok((os, arch, archive))
 }
 
-/// Downloads Eclipse Temurin's JRE for this machine and installs it under `runtime/`.
+/// A build of the runtime, as Azul's API describes it.
+#[derive(Debug, serde::Deserialize)]
+struct RuntimePackage {
+    name: String,
+    download_url: String,
+    sha256_hash: String,
+    #[serde(default)]
+    size: u64,
+    java_version: Vec<u32>,
+}
+
+/// The newest of the builds the API lists: "latest" there names one per update line, not one in all.
+fn newest_runtime(packages: Vec<RuntimePackage>, extension: &str) -> Option<RuntimePackage> {
+    packages.into_iter().filter(|p| p.name.ends_with(extension)).max_by(|a, b| a.java_version.cmp(&b.java_version))
+}
+
+/// Downloads Azul Zulu's JRE for this machine and installs it under `runtime/`.
 ///
-/// Adoptium's API names the latest build of the release the catalogue asks for, with its archive's
-/// SHA-256 — so the version moves with Adoptium's security updates while every byte is still checked
-/// against what Adoptium itself published.
+/// Azul's API names the latest build of the release the catalogue asks for, with its archive's
+/// SHA-256 — so the version moves with the security updates while every byte is still checked
+/// against what Azul itself published.
 async fn download_runtime(app: Option<&AppHandle>, driver_id: &str) -> Result<(), String> {
     let java = catalog::java_release();
     let item = format!("Java {java} runtime");
     let (os, arch, extension) = platform()?;
     let api = format!(
-        "https://api.adoptium.net/v3/assets/latest/{java}/hotspot?architecture={arch}&image_type=jre&os={os}&vendor=eclipse"
+        "https://api.azul.com/metadata/v1/zulu/packages/?java_version={java}&os={os}&arch={arch}&hw_bitness=64\
+         &archive_type={}&java_package_type=jre&javafx_bundled=false&crac_supported=false&release_status=ga\
+         &availability_types=CA&latest=true&include_fields=sha256_hash,size",
+        extension.trim_start_matches('.')
     );
-    let assets: Value = client()?
+    let packages: Vec<RuntimePackage> = client()?
         .get(&api)
         .send()
         .await
-        .map_err(|e| format!("Couldn't reach Adoptium for the Java runtime: {e}"))?
+        .and_then(reqwest::Response::error_for_status)
+        .map_err(|e| format!("Couldn't reach Azul for the Java runtime: {e}"))?
         .json()
         .await
-        .map_err(|e| format!("Adoptium answered something that isn't the list of Java runtimes: {e}"))?;
-    let asset = assets
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|asset| asset["binary"]["package"]["name"].as_str().is_some_and(|name| name.ends_with(extension)))
-        .ok_or_else(|| format!("Adoptium has no Java {java} runtime for {os}/{arch}."))?;
-    let package = &asset["binary"]["package"];
-    let link = package["link"].as_str().ok_or("Adoptium's answer has no download link")?;
-    let checksum = package["checksum"].as_str().ok_or("Adoptium's answer has no checksum")?;
-    let size = package["size"].as_u64().unwrap_or(0);
-    let release = asset["release_name"].as_str().unwrap_or("jre").to_string();
+        .map_err(|e| format!("Azul answered something that isn't the list of Java runtimes: {e}"))?;
+    let package = newest_runtime(packages, extension)
+        .ok_or_else(|| format!("Azul has no Java {java} runtime for {os}/{arch}."))?;
+    let (link, checksum, size) = (package.download_url.as_str(), package.sha256_hash.as_str(), package.size);
+    let version: Vec<String> = package.java_version.iter().map(u32::to_string).collect();
+    let release = format!("zulu-{}", version.join("."));
 
     let dir = runtime_dir();
     let archive = dir.join(format!("{release}{extension}"));
-    fetch(app, driver_id, &item, link, size, Expected::Sha256(checksum), &archive).await?;
+    // Azul rounds the size it publishes, so only the hash decides whether the archive is the right one.
+    fetch(app, driver_id, &item, link, 0, Expected::Sha256(checksum), &archive).await?;
 
     emit(app, driver_id, &item, Phase::Extracting, size, size, None);
     let target = dir.join(&release);
@@ -907,6 +922,25 @@ mod tests {
         // The connection's own property replaced the driver's, whatever its case.
         assert!(!props.contains_key("Region"));
         assert_eq!(props.get("region").map(String::as_str), Some("eu-west-1"));
+    }
+
+    #[test]
+    fn the_newest_runtime_is_chosen_whatever_the_order() {
+        let package = |name: &str, java_version: &[u32]| RuntimePackage {
+            name: name.to_string(),
+            download_url: String::new(),
+            sha256_hash: String::new(),
+            size: 0,
+            java_version: java_version.to_vec(),
+        };
+        let listed = vec![
+            package("a.tar.gz", &[21, 0, 9]),
+            package("b.tar.gz", &[21, 0, 13, 1]),
+            package("c.tar.gz", &[21, 0, 13]),
+            package("d.zip", &[21, 0, 14]),
+        ];
+        assert_eq!(newest_runtime(listed, ".tar.gz").unwrap().name, "b.tar.gz");
+        assert!(newest_runtime(Vec::new(), ".zip").is_none());
     }
 
     #[test]
